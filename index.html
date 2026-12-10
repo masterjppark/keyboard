@@ -18,7 +18,23 @@ html{background:var(--bg)}
 body{margin:0;background:radial-gradient(ellipse at 15% -10%,#41168a 0,transparent 55%),radial-gradient(ellipse at 90% 0%,#6a1259 0,transparent 50%),var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,label:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
-.top{text-align:center;padding:14px 16px 4px}
+.top{text-align:center;padding:14px 16px 4px;position:relative}
+.rankbtn{position:absolute;right:max(16px,7.5vw);top:14px;min-height:44px;padding:6px 14px;font-size:15px}
+@media(max-width:700px){.rankbtn{position:static;margin:6px auto 0}}
+.hof h2{font-size:34px}
+.hof ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;text-align:left}
+.hof li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 12px;border-radius:12px;background:#160a30;border:2px solid var(--line)}
+.hof li .no{font:400 22px/1 "Black Han Sans",sans-serif;text-align:center;color:var(--mute)}
+.hof li .who b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hof li .who small{display:block;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hof li .pt{font:400 22px/1 "Black Han Sans",sans-serif;color:var(--gold);font-variant-numeric:tabular-nums}
+.hof li.p1{border-color:#ffc93c;background:linear-gradient(90deg,rgba(255,201,60,.22),#160a30 70%)}
+.hof li.p2{border-color:#cfd6e6;background:linear-gradient(90deg,rgba(207,214,230,.16),#160a30 70%)}
+.hof li.p3{border-color:#e39a5b;background:linear-gradient(90deg,rgba(227,154,91,.16),#160a30 70%)}
+.hof li.p1 .no,.hof li.p2 .no,.hof li.p3 .no{font-size:26px}
+.hof li.me{box-shadow:0 0 0 2px var(--cyan) inset}
+.hof .empty{margin:14px 0;color:var(--mute)}
+.hof.long ol{max-height:min(46vh,420px);overflow:auto;padding-right:4px}
 .now{color:var(--pink);font-weight:700;font-size:13px}
 h1{font:400 clamp(30px,4.6vw,48px)/1.05 "Black Han Sans",sans-serif;margin:2px 0 4px;color:var(--gold);text-shadow:0 0 18px rgba(255,201,60,.55),0 3px 0 #8a3a00;letter-spacing:.01em;text-wrap:balance}
 .sub{color:var(--mute);font-size:14px;min-height:1.6em}
@@ -111,7 +127,7 @@ kbd{display:inline-block;min-width:26px;padding:1px 6px;border:1px solid #6f58a8
 @media(max-width:600px){.stagebox{height:62vh;min-height:420px}.pad small{font-size:10px}.pads{gap:3px;padding:6px 4px}.rank{font-size:60px}.kc{height:28px;font-size:12px}.hud{font-size:16px}.chip{font-size:13px;padding:5px 10px}}
 @media(prefers-reduced-motion:reduce){.pad,.gauge i{transition:none}}
 </style></head><body>
-<header class="top"><div class="now" id="nowLbl">♪ 1단계</div><h1 id="title">왼손 기본 자리</h1><div class="sub" id="sub">왼손 네 손가락을 기본 자리에 올려요</div></header>
+<header class="top"><div class="now" id="nowLbl">♪ 1단계</div><h1 id="title">왼손 기본 자리</h1><div class="sub" id="sub">왼손 네 손가락을 기본 자리에 올려요</div><button class="btn ghost rankbtn" id="rankBtn" type="button">🏆 순위표</button></header>
 <main class="wrap">
 <section class="game" aria-label="게임 화면">
  <div class="hud"><span id="comboL">COMBO 0 (최대 0)</span><span id="missL">MISS 0</span></div>
@@ -400,7 +416,7 @@ async function loadTrack(t){
   const all=new Uint8Array(got);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
   initAudio();t.buf=await AC.decodeAudioData(all.buffer);
   Object.assign(t,analyze(t.buf));
-  t.pct=100;if(G.mode==='idle'&&t===TRACK)idle();else if(G.mode==='idle')trackChip()}
+  t.pct=100;if(G.mode==='idle'&&t===TRACK&&!G.ov)idle();else if(G.mode==='idle')trackChip()}
  catch(_){t.err=true;if(G.mode==='idle')trackChip()}
  t.loading=false}
 function trackChip(){TRACKS.forEach((t,i)=>{const c=$('tc'+i);if(c)c.textContent=trackLabel(t)});if(S.music===2&&!TRACK.buf)$('mInfo').textContent=trackLabel(TRACK)}
@@ -527,7 +543,7 @@ function resetRun(){G.j=[0,0,0,0,0];G.combo=0;G.max=0;G.score=0;G.gauge=50;G.sta
 function showOv(h){const o=$('ov');o.innerHTML=h;o.hidden=!h;o.scrollTop=0}
 const chip=(g,v,t,sel)=>`<button class="chip${sel?' sel':''}" data-g="${g}" data-v="${v}">${t}</button>`;
 function idle(){
- stopSrc();if(AC&&AC.state==='suspended')AC.resume();
+ G.ov=null;stopSrc();if(AC&&AC.state==='suspended')AC.resume();
  G.mode='idle';G.useClock=false;build();G.demo0=performance.now();resetRun();renderSide();renderPads();renderHead();
  const touch=matchMedia('(hover:none) and (pointer:coarse)').matches,st=STAGES[S.stage];
  const note=S.wait?'기다려 주기: 노트가 판정선에서 멈춰서 맞는 글쇠를 칠 때까지 기다려요. 음악 없이 박자 소리만 나요.':S.music===1&&useSong()?'노트를 고른 음악의 박자에 맞춰 만들었어요. 어긋나면 오른쪽 음악 칸에서 빠르기를 고쳐 주세요.':'';
@@ -563,8 +579,48 @@ async function sendScore(rec){
   $('board').innerHTML=`<h4>순위표 · ${esc(rec.song)} · ${esc(rec.diff)}</h4>${rows.length?`<ol>${rows.map(r=>{const m=!me&&String(r.name)===rec.name&&Number(r.score)===rec.score;if(m)me=true;
    return `<li class="${m?'me':''}"><span>${esc(r.name)}</span><b>${Number(r.score).toLocaleString('ko-KR')}</b></li>`}).join('')}</ol>`:'<p>아직 기록이 없어요.</p>'}${rec.score>0?'<p>점수를 기록했어요.</p>':''}`}
  catch(_){const bb=$('board');if(bb)bb.textContent='기록을 보내지 못했어요. 인터넷 연결을 확인해 주세요.'}}
+// ---------- 명예의 전당 · 순위표 ----------
+const MEDAL=['🥇','🥈','🥉'];
+async function getRanks(q){const r=await fetch(SCORE_URL+'?'+new URLSearchParams(q));if(!r.ok)throw 0;return r.json()}
+function rankList(rows,showWhere){
+ if(!rows.length)return '<p class="empty">아직 기록이 없어요. 첫 번째 주인공이 되어 볼까요?</p>';
+ return `<ol>${rows.map((r,i)=>`<li class="${i<3?'p'+(i+1):''}${S.name&&String(r.name)===S.name?' me':''}"><span class="no">${i<3?MEDAL[i]:i+1}</span>
+  <span class="who"><b>${esc(r.name)}</b>${showWhere?`<small>${esc(r.stage||'')} · ${esc(r.diff||'')} · ${esc(r.song||'')}</small>`:`<small>등급 ${esc(r.rank||'-')} · 정확도 ${Number(r.acc||0).toFixed(1)}%</small>`}</span>
+  <span class="pt">${Number(r.score).toLocaleString('ko-KR')}</span></li>`).join('')}</ol>`}
+// 처음 화면: 명예의 전당 1~5등 (한 사람에 한 번만)
+function hall(){
+ if(!SCORE_URL){idle();return}
+ idle();G.ov='hall';
+ showOv(`<div class="box hof"><h2>🏆 명예의 전당</h2><p>지금까지 가장 높은 점수 1~5등이에요. 한 사람은 한 번만 올라가요.</p>
+ <div id="hofList"><p class="empty">순위를 불러오는 중…</p></div>
+ <div class="btns"><button class="btn" id="hofGo">게임 시작하기 (SPACE)</button><button class="btn ghost" id="hofMore">순위표 더 보기</button></div></div>`);
+ $('hofGo').onclick=idle;$('hofMore').onclick=()=>ranks('all');
+ getRanks({limit:5}).then(rows=>{if(G.ov==='hall')$('hofList').innerHTML=rankList(rows,true)})
+  .catch(()=>{if(G.ov==='hall')$('hofList').innerHTML='<p class="empty">순위를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'})}
+// 언제든 여는 순위표: 전체 또는 지금 고른 곡·단계·난이도
+let rankScope='all';
+function ranks(scope){
+ if(!SCORE_URL||G.mode==='sync')return;
+ if(scope)rankScope=scope;
+ if(G.mode==='play')pause();
+ const back=G.mode==='pause'?'pause':G.mode==='result'?'result':'idle';
+ if(back==='result'&&G.ov!=='rank')G.resHTML=$('ov').innerHTML;
+ if(back==='idle'&&!G.ov)idle();
+ G.ov='rank';const st=(S.stage+1)+'. '+STAGES[S.stage].name,df=DIFF[S.diff].n,sg=songName();
+ const q=rankScope==='all'?{limit:20}:{limit:20,song:sg,stage:st,diff:df};
+ showOv(`<div class="box hof long"><h2>🏆 순위표</h2>
+ <div class="chips"><button class="chip${rankScope==='all'?' sel':''}" data-s="all">전체 순위</button><button class="chip${rankScope==='cur'?' sel':''}" data-s="cur">지금 고른 단계</button></div>
+ <p>${rankScope==='all'?'모든 곡·단계에서 한 사람의 가장 높은 점수로 줄 세웠어요.':esc(sg)+' · '+esc(st)+' · '+esc(df)}</p>
+ <div id="rkList"><p class="empty">순위를 불러오는 중…</p></div>
+ <div class="btns"><button class="btn" id="rkClose">${back==='pause'?'게임으로 돌아가기':'닫기'}</button></div></div>`);
+ $('ov').querySelectorAll('.chip[data-s]').forEach(b=>b.onclick=()=>ranks(b.dataset.s));
+ $('rkClose').onclick=()=>closeRanks(back);
+ getRanks(q).then(rows=>{if(G.ov==='rank')$('rkList').innerHTML=rankList(rows,rankScope==='all')})
+  .catch(()=>{if(G.ov==='rank')$('rkList').innerHTML='<p class="empty">순위를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'})}
+function bindResult(){$('agBtn').onclick=start;$('mnBtn').onclick=idle;const nx=$('nxBtn');if(nx)nx.onclick=()=>{S.stage++;save();idle()}}
+function closeRanks(back){G.ov=null;if(back==='pause'){G.mode='play';pause()}else if(back==='result'&&G.resHTML){showOv(G.resHTML);bindResult()}else idle()}
 function start(){
- initAudio();AC.resume();stopSrc();build();resetRun();showOv('');renderPads();renderHead();
+ initAudio();AC.resume();stopSrc();build();resetRun();G.ov=null;showOv('');renderPads();renderHead();
  G.notes.forEach(n=>stat(n.code).n++);
  G.useClock=S.wait;G.mode='play';lyrIdx=-2;G.nextStep=0;G.t0=AC.currentTime+.2;
  if(G.useClock){G.clock=G.off-.3;G.last=performance.now();G.blockedAt=0;G.lastBeat=-1}
@@ -572,7 +628,7 @@ function start(){
 function pause(){if(G.mode!=='play')return;G.mode='pause';AC.suspend();
  showOv(`<div class="box"><h2>일시정지</h2><p>ESC를 누르면 이어서 해요.</p><div class="btns"><button class="btn" id="resBtn">계속</button><button class="btn ghost" id="rstBtn">처음부터</button><button class="btn ghost" id="quitBtn">단계 고르기</button></div></div>`);
  $('resBtn').onclick=resume;$('rstBtn').onclick=()=>{AC.resume();start()};$('quitBtn').onclick=idle}
-function resume(){if(G.mode!=='pause')return;showOv('');AC.resume().then(()=>{G.last=performance.now();G.mode='play'})}
+function resume(){if(G.mode!=='pause')return;G.ov=null;showOv('');AC.resume().then(()=>{G.last=performance.now();G.mode='play'})}
 function finish(){
  G.mode='result';fadeSrc(3);const a=acc()||0,r=rankOf(a),key=S.stage+'-'+S.diff,old=S.best[key],nb=G.score>0&&(!old||G.score>old.score);
  if(nb)S.best[key]={score:G.score,rank:r};save();renderSide();
@@ -585,7 +641,7 @@ function finish(){
  <p>정확도 <b>${(a*100).toFixed(1)}%</b> · 최대 콤보 <b>${G.max}</b></p><p>점수 <b>${G.score.toLocaleString('ko-KR')}</b>${nb?' · 새 최고 기록!':old?' · 최고 '+old.score.toLocaleString('ko-KR'):''}</p></div>
  <div class="kb">${rows.map(row=>`<div class="kr">${row.map(k=>{const c=col(G.stats[k[0]]);return `<div class="kc${c?'':' off'}" style="${c?'background:'+c:''}">${S.lang==='ko'?k[2]:k[1]}</div>`}).join('')}</div>`).join('')}</div>
  <p class="tip">${tip}</p>${SCORE_URL?'<div class="board" id="board"></div>':''}</div><div class="btns"><button class="btn" id="agBtn">다시 (SPACE)</button>${next?'<button class="btn ghost" id="nxBtn">다음 단계 ▸</button>':''}<button class="btn ghost" id="mnBtn">단계 고르기</button></div></div>`);
- $('agBtn').onclick=start;$('mnBtn').onclick=idle;if(next)$('nxBtn').onclick=()=>{S.stage++;save();idle()};
+ bindResult();
  sendScore({name:S.name||'이름 없음',song:songName(),stage:(S.stage+1)+'. '+STAGES[S.stage].name,diff:DIFF[S.diff].n,score:G.score,acc:+(a*100).toFixed(1),combo:G.max,rank:r})}
 
 // ---------- 그리기 ----------
@@ -675,10 +731,13 @@ addEventListener('keydown',e=>{
   else if(e.code==='Escape'){e.preventDefault();endSync()}
   else if(e.code==='Space')e.preventDefault();
   return}
+ if(e.code==='Escape'&&G.ov==='rank'){e.preventDefault();$('rkClose').click();return}
  if(e.code==='Escape'){e.preventDefault();G.mode==='play'?pause():G.mode==='pause'?resume():0;return}
  if(e.code==='ArrowUp'||e.code==='ArrowDown'){e.preventDefault();S.speed=Math.round(Math.min(2.5,Math.max(.5,S.speed+(e.code==='ArrowUp'?.1:-.1)))*10)/10;renderSide();save();return}
  if((e.code==='Enter')&&e.target.tagName==='LABEL'){e.target.click();return}
  if(!k)return;e.preventDefault();if(e.repeat)return;
+ if(G.ov==='hall'){if(e.code==='Space')idle();return}
+ if(G.ov==='rank')return;
  if(G.mode==='idle'||G.mode==='result'){if(e.code==='Space')G.mode==='idle'?tryStart():start();return}
  if(G.mode!=='play')return;
  G.held[k.lane]=true;press(e.code)});
@@ -687,6 +746,7 @@ addEventListener('blur',()=>{G.held={};pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 $('stList').onclick=e=>{const b=e.target.closest('.st');if(!b)return;b.blur();S.stage=+b.dataset.i;save();idle()};
 const segClick=(id,fn)=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;b.blur();fn(b.dataset.v);save();idle()};
+$('rankBtn').hidden=!SCORE_URL;$('rankBtn').onclick=e=>{e.currentTarget.blur();ranks()};
 segClick('diffSeg',v=>S.diff=+v);segClick('langSeg',v=>S.lang=v);segClick('waitSeg',v=>S.wait=v==='1');
 $('syncBtn').onclick=e=>{e.currentTarget.blur();startSync()};
 $('musSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.blur();pickOpt('mu',+b.dataset.v)};
@@ -707,7 +767,7 @@ function boot(data){
  if(d&&d.v>=2)Object.assign(S,{stage:d.stage??0,diff:d.diff??0,wait:!!d.wait,lang:d.lang||'ko',music:d.v===3?(d.music===1?2:d.music??2):2,speed:d.speed||1,track:d.track??0,name:typeof d.name==='string'?d.name.slice(0,12):'',best:d.best||{}});
  else if(d){S.lang=d.lang||'ko';S.speed=d.speed||1}
  if(!(S.stage<STAGES.length))S.stage=0;if(!(S.diff<DIFF.length))S.diff=0;
- if(!(S.track<TRACKS.length))S.track=0;setTrack(S.track);idle();requestAnimationFrame(frame)}
+ if(!(S.track<TRACKS.length))S.track=0;setTrack(S.track);hall();requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
