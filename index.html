@@ -97,6 +97,16 @@ textarea{width:100%;height:90px;font:13px/1.4 monospace;background:#0e0620;color
 .pad.on b,.pad.on small{color:#120626}
 .space{--c:#e9e1ff;margin:0 8px 8px;border-radius:10px;border:2px solid #6f58a8;text-align:center;font-size:13px;font-weight:700;color:var(--mute);padding:4px;background:#160a30}
 .space.rest{opacity:.25}
+.pads,.space,.stagebox{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pad,.space{cursor:pointer}
+.hud .pz{font:700 14px "Noto Sans KR",sans-serif;min-height:32px;padding:2px 12px;border-radius:8px;border:2px solid var(--line);background:#160a30;color:var(--ink)}
+.hud .pz[hidden]{display:none}
+@media(pointer:coarse){
+ html .stagebox{height:clamp(300px,calc(100dvh - 360px),760px);min-height:0}
+ .pad{min-height:78px;display:flex;flex-direction:column;justify-content:center}
+ .space{min-height:56px;display:flex;align-items:center;justify-content:center;font-size:15px}
+ .top{padding-top:8px}h1{font-size:clamp(26px,4vw,40px)}
+}
 .space.next{box-shadow:0 0 0 2px #fff inset}
 .side{display:grid;gap:14px;align-content:start}
 .card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px}
@@ -130,7 +140,7 @@ kbd{display:inline-block;min-width:26px;padding:1px 6px;border:1px solid #6f58a8
 <header class="top"><div class="now" id="nowLbl">♪ 1단계</div><h1 id="title">왼손 기본 자리</h1><div class="sub" id="sub">왼손 네 손가락을 기본 자리에 올려요</div><button class="btn ghost rankbtn" id="rankBtn" type="button">🏆 순위표</button></header>
 <main class="wrap">
 <section class="game" aria-label="게임 화면">
- <div class="hud"><span id="comboL">COMBO 0 (최대 0)</span><span id="missL">MISS 0</span></div>
+ <div class="hud"><span id="comboL">COMBO 0 (최대 0)</span><button class="pz" id="pzBtn" type="button" hidden>⏸ 멈춤</button><span id="missL">MISS 0</span></div>
  <div class="lyr" id="lyr" hidden><div class="l1"><span id="ly1"></span><span class="fill" id="ly1f" aria-hidden="true"></span></div><div class="l2" id="ly2"></div></div>
  <div class="stagebox" id="sbox"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
  <div class="pads" id="pads"></div>
@@ -499,9 +509,9 @@ const gridBeats=(t0,bpm,dur)=>{const out=[],p=60/bpm;for(let t=t0;t<dur;t+=p)out
 const WIN=[.05,.1,.15],JT=['완벽','좋아','아쉬워'],JC=['#ffc93c','#3ee6ff','#c9b6ff'];
 const win=i=>WIN[i]*DIFF[S.diff].win;
 function stat(c){return G.stats[c]||(G.stats[c]={n:0,bad:0})}
-function press(code){
+function press(code,lane){
  const t=songT();let hit=null,near=null;
- for(const n of G.notes){if(n.st)continue;const d=n.t-t;if(d>win(2))break;if(Math.abs(d)<=win(2)){near=near||n;if(n.code===code){hit=n;break}}}
+ for(const n of G.notes){if(n.st)continue;const d=n.t-t;if(d>win(2))break;if(Math.abs(d)<=win(2)){near=near||n;if(lane!=null?n.lane===lane:n.code===code){hit=n;break}}}
  if(hit){const d=Math.abs(hit.t-t);let j=d<=win(0)?0:d<=win(1)?1:2;if(G.useClock&&G.blockedAt&&performance.now()-G.blockedAt>200)j=Math.max(j,1);judge(hit,j)}
  else if(near){G.j[4]++;G.combo=0;G.gauge=Math.max(0,G.gauge-3);stat(near.code).bad++;
   G.pop={txt:'오타',sub:'→ '+label(near.code),c:'#ff8a5c',t:performance.now()};tone(110,AC.currentTime,.12,.2,'square');hud()}}
@@ -539,7 +549,7 @@ function renderPads(){
 function renderHead(){
  const st=STAGES[S.stage];$('nowLbl').textContent=`♪ ${S.stage+1}단계 · ${DIFF[S.diff].n}${S.wait?' · 기다려 주기':''} · ${Math.round(60/G.spb)} BPM`;
  $('title').textContent=st.name;$('sub').textContent=st.hint;G.headKey=''}
-function resetRun(){G.j=[0,0,0,0,0];G.combo=0;G.max=0;G.score=0;G.gauge=50;G.stats={};G.fx=[];G.pop=null;hud()}
+function resetRun(){G.touched=false;G.j=[0,0,0,0,0];G.combo=0;G.max=0;G.score=0;G.gauge=50;G.stats={};G.fx=[];G.pop=null;hud()}
 function showOv(h){const o=$('ov');o.innerHTML=h;o.hidden=!h;o.scrollTop=0}
 const chip=(g,v,t,sel)=>`<button class="chip${sel?' sel':''}" data-g="${g}" data-v="${v}">${t}</button>`;
 function idle(){
@@ -551,7 +561,7 @@ function idle(){
  <div class="lab">단계</div><div class="chips">${STAGES.map((s,i)=>chip('st',i,(i+1)+'. '+s.name,i===S.stage)).join('')}</div>
  <div class="lab">난이도</div><div class="chips">${DIFF.map((d,i)=>chip('df',i,d.n,i===S.diff)).join('')}${chip('wt',S.wait?0:1,'기다려 주기 '+(S.wait?'켬':'끔'),S.wait)}</div>
  <div class="lab">음악</div><div class="chips">${TRACKS.map((t,i)=>`<button class="chip${S.music===2&&TRACK===t?' sel':''}" data-g="tr" data-v="${i}" id="tc${i}">${esc(trackLabel(t))}</button>`).join('')}${chip('mu',0,'기본 박자',S.music===0)}${G.song?chip('mu',1,esc(G.song.name.slice(0,24)),S.music===1):''}<label class="chip file" for="fileIn" tabindex="0">내 음악 파일 고르기</label></div>
- ${note?`<p class="note">${note}</p>`:''}${touch?'<p class="note">이 게임은 실제 키보드가 있어야 해요.</p>':''}
+ ${note?`<p class="note">${note}</p>`:''}${touch?'<p class="note">키보드가 없으면 아래 손가락 칸을 손가락으로 눌러서 해요. 터치로 한 점수는 순위표에 (터치)로 따로 표시돼요.</p>':''}
  <div class="lab">이름</div><input id="nameIn" class="name" maxlength="12" autocomplete="off" placeholder="예: 3-2 별님" value="${esc(S.name||'')}">
  <p class="note" id="nameMsg">${SCORE_URL?'점수가 이 이름으로 순위표에 기록돼요. 실명 대신 반과 별명을 써도 좋아요.':''}</p>
  <div class="btns"><button class="btn" id="goBtn">시작 (SPACE)</button></div></div>`);
@@ -606,7 +616,7 @@ function ranks(scope){
  const back=G.mode==='pause'?'pause':G.mode==='result'?'result':'idle';
  if(back==='result'&&G.ov!=='rank')G.resHTML=$('ov').innerHTML;
  if(back==='idle'&&!G.ov)idle();
- G.ov='rank';const st=(S.stage+1)+'. '+STAGES[S.stage].name,df=DIFF[S.diff].n,sg=songName();
+ G.ov='rank';const st=(S.stage+1)+'. '+STAGES[S.stage].name,df=DIFF[S.diff].n+(matchMedia('(pointer:coarse)').matches?' (터치)':''),sg=songName();
  const q=rankScope==='all'?{limit:20}:{limit:20,song:sg,stage:st,diff:df};
  showOv(`<div class="box hof long"><h2>🏆 순위표</h2>
  <div class="chips"><button class="chip${rankScope==='all'?' sel':''}" data-s="all">전체 순위</button><button class="chip${rankScope==='cur'?' sel':''}" data-s="cur">지금 고른 단계</button></div>
@@ -642,7 +652,7 @@ function finish(){
  <div class="kb">${rows.map(row=>`<div class="kr">${row.map(k=>{const c=col(G.stats[k[0]]);return `<div class="kc${c?'':' off'}" style="${c?'background:'+c:''}">${S.lang==='ko'?k[2]:k[1]}</div>`}).join('')}</div>`).join('')}</div>
  <p class="tip">${tip}</p>${SCORE_URL?'<div class="board" id="board"></div>':''}</div><div class="btns"><button class="btn" id="agBtn">다시 (SPACE)</button>${next?'<button class="btn ghost" id="nxBtn">다음 단계 ▸</button>':''}<button class="btn ghost" id="mnBtn">단계 고르기</button></div></div>`);
  bindResult();
- sendScore({name:S.name||'이름 없음',song:songName(),stage:(S.stage+1)+'. '+STAGES[S.stage].name,diff:DIFF[S.diff].n,score:G.score,acc:+(a*100).toFixed(1),combo:G.max,rank:r})}
+ sendScore({name:S.name||'이름 없음',song:songName(),stage:(S.stage+1)+'. '+STAGES[S.stage].name,diff:DIFF[S.diff].n+(G.touched?' (터치)':''),score:G.score,acc:+(a*100).toFixed(1),combo:G.max,rank:r})}
 
 // ---------- 그리기 ----------
 const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,dpr=1;
@@ -715,6 +725,7 @@ function updatePads(now){
  for(let i=0;i<8;i++){const p=$('pad'+i);if(!p)continue;const ln=G.notes.find(n=>!n.st&&n.lane===i&&n.t-now<G.spb*1.5);
   const lb=ln?label(ln.code):label(HOME[i]);const b=$('pk'+i);if(b.textContent!==lb)b.textContent=lb;
   p.classList.toggle('next',!!nx&&nx.lane===i&&G.mode!=='idle');p.classList.toggle('on',!!G.held[i]||performance.now()-(G.flash[i]||0)<90)}
+ {const pz=$('pzBtn'),h=G.mode!=='play';if(pz.hidden!==h)pz.hidden=h}
  $('spacePad').classList.toggle('next',!!nx&&nx.lane===8);$('spacePad').classList.toggle('on',!!G.held[8]||performance.now()-(G.flash[8]||0)<90);
  if(G.words&&G.mode!=='idle'){const wi=nx?nx.w:G.words.length-1,ci=nx&&nx.w===wi?nx.ci:99,key=wi+':'+ci+S.lang;
   if(G.headKey!==key){G.headKey=key;$('title').textContent=G.words[wi];
@@ -742,6 +753,15 @@ addEventListener('keydown',e=>{
  if(G.mode!=='play')return;
  G.held[k.lane]=true;press(e.code)});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)G.held[k.lane]=false});
+// 터치: 손가락 칸을 누르면 그 줄의 노트를 쳐요 (탭·폰)
+function padLane(el){const p=el.closest('.pad,.space');if(!p)return null;return p.id==='spacePad'?8:+p.id.slice(3)}
+function tapDown(e){const lane=padLane(e.target);if(lane==null)return;e.preventDefault();
+ if(G.mode!=='play')return;
+ G.touched=true;G.held[lane]=true;G.flash[lane]=performance.now();press(null,lane)}
+function tapUp(e){const lane=padLane(e.target);if(lane!=null)G.held[lane]=false}
+for(const id of ['pads','spacePad']){const el=$(id);el.addEventListener('pointerdown',tapDown);
+ ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,tapUp));el.addEventListener('contextmenu',e=>e.preventDefault())}
+$('pzBtn').onclick=e=>{e.currentTarget.blur();pause()};
 addEventListener('blur',()=>{G.held={};pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 $('stList').onclick=e=>{const b=e.target.closest('.st');if(!b)return;b.blur();S.stage=+b.dataset.i;save();idle()};
