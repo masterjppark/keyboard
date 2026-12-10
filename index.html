@@ -452,7 +452,11 @@ function pump(){
  while(G.nextStep<=G.endStep&&G.t0+G.nextStep*G.spb/2<ahead){schedStep(G.nextStep,G.t0+G.nextStep*G.spb/2);G.nextStep++}}
 setInterval(pump,30);
 function pluck(lane){if(!AC)return;const ch=PROG[Math.floor(Math.max(0,beatAt(songT()))/4)%4];const m=lane===8?ch[0]+12:ch[lane%3]+12*Math.floor(lane/3)+12;tone(mf(m),AC.currentTime,.25,G.src?.08:.16,'triangle')}
-function stopSrc(){if(G.src){try{G.src.stop()}catch(_){}G.src=null}}
+function stopSrc(){if(G.fade){try{G.fade.stop()}catch(_){}G.fade=null}if(G.src){try{G.src.stop()}catch(_){}G.src=null}}
+// 게임이 끝나면 음악을 천천히 줄이며 멈춰요
+function fadeSrc(sec){if(!G.src||!G.gain){stopSrc();return}const t=AC.currentTime,g=G.gain.gain;
+ g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+sec);
+ const s=G.src;try{s.stop(t+sec+.05)}catch(_){}G.fade=s;G.src=null;G.gain=null}
 const songT=()=>G.mode==='idle'?(performance.now()-G.demo0)/1000:G.useClock?G.clock:AC.currentTime-G.t0;
 
 // 음악 파일의 박 찾기: 대략의 빠르기를 구한 뒤, 빨라지거나 느려져도 박을 하나씩 따라감
@@ -564,13 +568,13 @@ function start(){
  G.notes.forEach(n=>stat(n.code).n++);
  G.useClock=S.wait;G.mode='play';lyrIdx=-2;G.nextStep=0;G.t0=AC.currentTime+.2;
  if(G.useClock){G.clock=G.off-.3;G.last=performance.now();G.blockedAt=0;G.lastBeat=-1}
- else if(useSong()){G.src=AC.createBufferSource();G.src.buffer=curSong().buf;const g=AC.createGain();g.gain.value=.9;G.src.connect(g).connect(master);G.src.start(G.t0)}}
+ else if(useSong()){G.src=AC.createBufferSource();G.src.buffer=curSong().buf;const g=AC.createGain();g.gain.value=.9;G.gain=g;G.src.connect(g).connect(master);G.src.start(G.t0)}}
 function pause(){if(G.mode!=='play')return;G.mode='pause';AC.suspend();
  showOv(`<div class="box"><h2>일시정지</h2><p>ESC를 누르면 이어서 해요.</p><div class="btns"><button class="btn" id="resBtn">계속</button><button class="btn ghost" id="rstBtn">처음부터</button><button class="btn ghost" id="quitBtn">단계 고르기</button></div></div>`);
  $('resBtn').onclick=resume;$('rstBtn').onclick=()=>{AC.resume();start()};$('quitBtn').onclick=idle}
 function resume(){if(G.mode!=='pause')return;showOv('');AC.resume().then(()=>{G.last=performance.now();G.mode='play'})}
 function finish(){
- G.mode='result';stopSrc();const a=acc()||0,r=rankOf(a),key=S.stage+'-'+S.diff,old=S.best[key],nb=G.score>0&&(!old||G.score>old.score);
+ G.mode='result';fadeSrc(3);const a=acc()||0,r=rankOf(a),key=S.stage+'-'+S.diff,old=S.best[key],nb=G.score>0&&(!old||G.score>old.score);
  if(nb)S.best[key]={score:G.score,rank:r};save();renderSide();
  const rows=[K.slice(0,10),K.slice(10,20),K.slice(20,30)];
  const col=s=>{if(!s||!s.n)return null;const e=s.bad/s.n;return e===0?'#3ee6ff':e<.15?'#9fe8c8':e<.35?'#ffc93c':'#ff5f8f'};
