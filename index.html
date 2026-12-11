@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>리듬 타자 스테이지</title>
+<title>리듬 타자 연습</title>
 <meta name="claude:search" content="키보드 자리 연습을 리듬 게임으로 만든 어린이용 타자 연습 게임입니다. 원근감 있는 레인 위로 글쇠 노트가 박자에 맞춰 내려오고, 레인 하나가 손가락 하나를 뜻합니다. 왼손·오른손 한 손 단계, 아주 쉬움 난이도, 노트가 기다려 주는 연습 모드, 친구 사이 존중을 노래한 수록곡과 노래방식 가사, 내 음악 파일의 박자로 노트 만들기, 자주 틀린 키 지도가 있습니다. 네온 무대 분위기의 리듬 게임 겸 타자 연습기입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
@@ -178,7 +178,7 @@ body.in-intro{overflow:hidden}
  <div class="in-wrap">
   <div class="in-head">
    <div class="kick">손가락으로 박자를 맞추는 타자 연습</div>
-   <h1>리듬 타자 스테이지</h1>
+   <h1>리듬 타자 연습</h1>
    <p>노래에 맞춰 내려오는 노트를 손가락으로 톡! 친구와 함께 즐겁게 겨뤄요.</p>
    <div class="in-now"><span>♪ 지금 나오는 노래 <span class="song" id="inSong"></span></span><button class="btn ghost" id="inMute" type="button">🔊 음악 켜기</button></div>
   </div>
@@ -892,5 +892,32 @@ function boot(data){
  if(!(S.track<TRACKS.length))S.track=0;setTrack(S.track);introShow();requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
+</script>
+<!-- PC 전체 화면 + 오른쪽 위 해제 버튼 -->
+<button id="fsExitBtn" type="button" aria-label="전체 화면 해제">⤡ 전체 화면 해제</button>
+<style>
+  #fsExitBtn{position:fixed;top:12px;right:12px;z-index:9999;display:none;padding:8px 14px;border:0;border-radius:999px;
+    font-family:inherit;font-size:14px;font-weight:600;line-height:1;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;backdrop-filter:blur(6px)}
+  #fsExitBtn:hover{background:rgba(0,0,0,.75)}
+  :fullscreen #fsExitBtn{display:block}
+</style>
+<script>
+(() => {
+  // 마우스·실제 키보드를 쓰는 PC에서만 동작 (휴대폰·태블릿 제외)
+  const isPC = matchMedia('(pointer:fine)').matches && !(navigator.maxTouchPoints > 0 && 'ontouchstart' in window);
+  const el = document.documentElement;
+  const startIds = ['inStart', 'goBtn'];
+  const enterFS = () => {
+    if (!isPC || document.fullscreenElement || !el.requestFullscreen) return;
+    el.requestFullscreen().catch(() => {});
+  };
+  startIds.forEach(id => { const b = document.getElementById(id); if (b) b.addEventListener('click', enterFS, true); });
+  // SPACE로 시작할 때 (시작 버튼이 보일 때만 — 게임 중 SPACE 노트에는 반응하지 않음)
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Space' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (startIds.some(id => { const b = document.getElementById(id); return b && b.offsetParent !== null; })) enterFS();
+  }, true);
+  document.getElementById('fsExitBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); });
+})();
 </script>
 </body></html>
